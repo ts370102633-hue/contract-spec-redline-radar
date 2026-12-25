@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23151412'/%3E%3Crect x='4' y='5' width='24' height='4' fill='%239E2A2B'/%3E%3Crect x='4' y='13' width='16' height='3' fill='%23F5F0E6'/%3E%3Crect x='4' y='20' width='24' height='3' fill='%239E2A2B'/%3E%3C/svg%3E" />
+<title>Contract & Spec Redline Radar — 100% Local Zero-Upload Clause Scanner</title>
+<style>
+  :root {
+    --bg: #F5F0E6;
+    --panel: #FAF7F1;
+    --surface: #EDE6D8;
+    --ink: #151412;
+    --muted: #615B52;
+    --faint: #8F887D;
+    --line: #CFC6B7;
+    --line-strong: #151412;
+    --accent: #9E2A2B;
+    --accent-soft: rgba(158, 42, 43, 0.11);
+    --amber: #A65E17;
+    --amber-soft: rgba(166, 94, 23, 0.13);
+    --ok: #1E6B4B;
+    --ok-soft: rgba(30, 107, 75, 0.11);
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --serif: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+  .privacy-ribbon {
+    background: #151412;
+    color: #F5F0E6;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    padding: 6px 26px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .privacy-ribbon .ok-dot { color: #67D39C; font-weight: 700; }
+  .topbar { background: var(--panel); border-bottom: 2px solid var(--line-strong); padding: 14px 26px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .brand-title { font-family: var(--serif); font-size: 21px; font-weight: 700; }
+  .brand-tag { font-family: var(--mono); font-size: 11px; color: var(--ok); border: 1px solid var(--ok); padding: 2px 7px; letter-spacing: 0.06em; font-weight: 700; }
+  .brand-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { font-family: var(--mono); font-size: 12px; padding: 7px 13px; border: 1.5px solid var(--line-strong); background: transparent; color: var(--ink); cursor: pointer; transition: all 0.14s; }
+  .btn:hover { background: var(--ink); color: var(--panel); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #FAF7F1; font-weight: 600; }
+  .btn.primary:hover { background: #7D1E1F; border-color: #7D1E1F; }
+  .btn.subtle { border-color: var(--line); color: var(--muted); }
+  .btn.subtle:hover { border-color: var(--ink); color: var(--ink); background: transparent; }
+
+  .subnav { background: var(--surface); border-bottom: 1.5px solid var(--line-strong); padding: 8px 26px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .preset-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .preset-label { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .chip { font-family: var(--sans); font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .chip:hover { border-color: var(--ink); }
+  .chip.active { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+
+  .file-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
+  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .container { max-width: 1400px; width: 100%; margin: 0 auto; padding: 20px 26px 40px; flex: 1; }
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .kpi-card { background: var(--panel); border: 1.5px solid var(--line-strong); padding: 14px 16px; }
+  .kpi-card.alert { border-top: 4px solid var(--accent); }
+  .kpi-card.ok { border-top: 4px solid var(--ok); }
+  .kpi-kicker { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+  .kpi-val { font-family: var(--mono); font-size: 26px; font-weight: 700; line-height: 1.15; margin-bottom: 4px; }
+  .kpi-val.red { color: var(--accent); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-val.green { color: var(--ok); }
+  .kpi-sub { font-size: 12px; color: var(--muted); }
+
+  .workspace { display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1.5px solid var(--line-strong); padding: 16px 18px; display: flex; flex-direction: column; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+  .panel-title { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .badge { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border: 1px solid var(--line-strong); background: var(--surface); }
+  .badge.red { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .badge.amber { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); font-weight: 700; }
+  .badge.green { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); font-weight: 700; }
+
+  .mode-switch { display: flex; gap: 6px; }
+  .mode-btn { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+  .mode-btn.active { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+
+  textarea { width: 100%; min-height: 520px; border: 1px solid var(--line); background: #FFFDF8; color: var(--ink); font-family: var(--mono); font-size: 12px; line-height: 1.62; padding: 14px; resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--ink); }
+
+  .annotated-view {
+    display: none;
+    min-height: 520px;
+    max-height: 600px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    background: #FFFDF8;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.68;
+    padding: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .annotated-view.show { display: block; }
+  mark.m-p0 { background: rgba(158,42,43,0.22); border-bottom: 2px solid var(--accent); color: #6E1516; font-weight: 700; padding: 0 2px; }
+  mark.m-p1 { background: rgba(166,94,23,0.22); border-bottom: 2px solid var(--amber); color: #653808; font-weight: 700; padding: 0 2px; }
+  mark.m-p2 { background: rgba(21,20,18,0.12); border-bottom: 2px solid var(--ink); color: var(--ink); font-weight: 700; padding: 0 2px; }
+
+  .findings-list { display: flex; flex-direction: column; gap: 12px; max-height: 600px; overflow-y: auto; padding-right: 4px; }
+  .finding { border: 1.5px solid var(--line-strong); border-left: 5px solid var(--accent); background: #FFFDF8; padding: 13px 15px; }
+  .finding.p1 { border-left-color: var(--amber); }
+  .finding.p2 { border-left-color: var(--ink); }
+  .finding.clean { border-left-color: var(--ok); }
+  .f-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .f-title { font-size: 13.5px; font-weight: 700; }
+  .f-why { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 8px; }
+  .f-snippet { font-family: var(--mono); font-size: 11px; background: var(--surface); border: 1px solid var(--line); padding: 6px 9px; margin-bottom: 8px; color: var(--accent); }
+  .f-counter { font-family: var(--mono); font-size: 11.5px; background: var(--ok-soft); border: 1px solid rgba(30,107,75,0.35); padding: 8px 10px; color: #144A34; line-height: 1.5; }
+  .f-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+  .btn-mini { font-family: var(--mono); font-size: 11px; padding: 4px 9px; border: 1px solid var(--ink); background: transparent; cursor: pointer; }
+  .btn-mini:hover { background: var(--ink); color: var(--panel); }
+
+  .footer-note { border-top: 1px solid var(--line); padding: 14px 26px; font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .toast { position: fixed; right: 24px; bottom: 24px; background: var(--ink); color: var(--panel); font-family: var(--mono); font-size: 12px; padding: 10px 16px; border: 1.5px solid var(--accent); opacity: 0; transform: translateY(8px); transition: all 0.18s; pointer-events: none; z-index: 99; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 980px) {
+    .kpi-strip, .workspace { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="privacy-ribbon">
+    <span><span class="ok-dot">● LOCAL MEMORY ONLY</span> · 0 BYTES UPLOADED · NO SERVER · AIR-GAP READY</span>
+    <span data-i18n="privNote">商业条款风险初筛辅助工具（非正式法律意见）</span>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">Contract &amp; Spec Redline Radar</div>
+      <span class="brand-tag">100% ZERO-UPLOAD</span>
+      <span class="brand-sub" data-i18n="brandSub">英文商业合同 / 采购规格书离线高危条款雷达与反制措辞库</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn subtle" id="btnLang">EN / 中文</button>
+      <button class="btn" id="btnDownloadMd" data-i18n="btnMd">导出 Redline 谈判备忘录</button>
+      <button class="btn primary" id="btnExportCard" data-i18n="btnPng">导出 4:5 风险体检卡 PNG</button>
+    </div>
+  </header>
+
+  <nav class="subnav">
+    <div class="preset-strip">
+      <span class="preset-label" data-i18n="presetLabel">合同样本:</span>
+      <button class="chip active" data-preset="oem" data-i18n="preOem">跨境采购/OEM 规格合同 (高危)</button>
+      <button class="chip" data-preset="msa" data-i18n="preMsa">B2B SaaS MSA 主协议 (中危)</button>
+      <button class="chip" data-preset="clean" data-i18n="preClean">对等商业条款单 (低危)</button>
+    </div>
+    <div class="preset-strip">
+      <label class="btn subtle file-btn">
+        <span data-i18n="btnLoadFile">本地加载 .txt / .md</span>
+        <input type="file" id="fileInput" accept=".txt,.md,.csv" />
+      </label>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="kpi-strip">
+      <div class="kpi-card alert">
+        <div class="kpi-kicker" data-i18n="k1">CONTRACT RISK INDEX</div>
+        <div class="kpi-val red" id="kpiRiskScore">86 / 100</div>
+        <div class="kpi-sub" id="kpiVerdict">HIGH RISK · DO NOT SIGN AS-IS</div>
+      </div>
+      <div class="kpi-card alert">
+        <div class="kpi-kicker" data-i18n="k2">P0 拒签级红线 (BLOCKERS)</div>
+        <div class="kpi-val red" id="kpiP0">5</div>
+        <div class="kpi-sub" data-i18n="k2Sub">不设上限赔付 / 单方解约 / IP 掠夺</div>
+      </div>
+      <div class="kpi-card alert">
+        <div class="kpi-kicker" data-i18n="k3">P1 必谈条款 (NEGOTIATE)</div>
+        <div class="kpi-val amber" id="kpiP1">3</div>
+        <div class="kpi-sub" data-i18n="k3Sub">主观验收 / 单方改规格 / 自动续约</div>
+      </div>
+      <div class="kpi-card ok">
+        <div class="kpi-kicker" data-i18n="k4">P2 澄清项 &amp; 隐私状态</div>
+        <div class="kpi-val green" id="kpiP2">1 · 0B SENT</div>
+        <div class="kpi-sub" id="kpiWordStats">Scanned locally in 2ms</div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title" data-i18n="docTitle">英文合同 / 规格书原文 (纯浏览器内存扫描)</span>
+          <div class="mode-switch">
+            <button class="mode-btn active" id="modeAnnotated" data-i18n="mHigh">高亮标红视图</button>
+            <button class="mode-btn" id="modeEdit" data-i18n="mEdit">编辑/粘贴原文</button>
+          </div>
+        </div>
+        <div class="annotated-view show" id="annotatedView"></div>
+        <textarea id="contractInput" style="display:none;" spellcheck="false"></textarea>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title" data-i18n="findTitle">检出高危条款与一键复制反制措辞 (COUNTER-CLAUSES)</span>
+          <span class="badge red" id="badgeHitTotal">0 REDLINES</span>
+        </div>
+        <div class="findings-list" id="findingsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-note">
+    <span>CONTRACT &amp; SPEC REDLINE RADAR · 12 DETERMINISTIC CLAUSE DETECTORS · ZERO NETWORK CALLS</span>
+    <span data-i18n="footTip">先用离线雷达把不对称条款全部标红，再把改写后的红线清单发回谈判桌。</span>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let lang = 'zh';
+  let currentPreset = 'oem';
+  let lastResult = null;
+
+  const RULES = [
+    {
+      id: 'uncapped_liability', sev: 'P0', weight: 18,
+      re: /\b(?:unlimited\s+liability|without\s+(?:any\s+)?(?:cap|limit(?:ation)?)|indemnify[^.\n]{0,80}consequential\s+damages|liable\s+for\s+all\s+(?:direct,\s+)?indirect\s+and\s+consequential)\b/gi,
+      zhT: '无上限赔偿 / 连带间接损失兜底',
+      enT: 'Uncapped Liability & Consequential Damages Exposure',
+      zhWhy: '一笔普通订单可能把整家公司赔穿；必须将赔偿总额封顶在当期订单/12 个月实收款内，并互免间接利润损失。',
+      enWhy: 'One dispute can wipe out the entire business. Cap aggregate liability to fees paid and mutually exclude consequential damages.',
+      counter: 'Aggregate liability of Supplier under this Agreement shall not exceed the total fees actually paid by Buyer for the specific defective shipment (or prior 12 months of fees), and neither party shall be liable for indirect, special, or consequential damages.'
+    },
+    {
+      id: 'term_convenience', sev: 'P0', weight: 15,
+      re: /\b(?:terminate\s+(?:this\s+agreement|any\s+order)\s+for\s+convenience|without\s+cause\s+at\s+any\s+time|sole\s+discretion\s+without\s+(?:penalty|liability|notice))\b/gi,
+      zhT: '买方单方任意解约且零补偿 (Termination for Convenience)',
+      enT: 'One-Sided Termination for Convenience Without Kill-Fee',
+      zhWhy: '原材料已备、定制产线已开却被单方零成本撤单，呆料与沉没人工全由卖方硬扛。',
+      enWhy: 'Allows Buyer to cancel mid-production leaving you stranded with custom raw materials and sunk labor.',
+      counter: 'Buyer may terminate for convenience only upon 30 days prior written notice and full reimbursement of all completed units, work-in-progress, and non-cancelable raw materials committed prior to termination.'
+    },
+    {
+      id: 'payment_trap', sev: 'P0', weight: 14,
+      re: /\b(?:net\s*(?:90|120|150|180)|pay-when-paid|pay-if-paid|withhold\s+(?:any\s+)?payment\s+at\s+its\s+sole\s+discretion|retention\s+of\s+(?:1[5-9]|[2-9]\d)%)\b/gi,
+      zhT: '超长账期 / 背靠背付款 / 任意扣款陷阱',
+      enT: 'Extended Payment Trap (Net 90+ / Pay-When-Paid / Retention)',
+      zhWhy: '把下游终端业主的信用风险转嫁给供应商，极易造成货出去了、尾款无限期拖欠。',
+      enWhy: 'Shifts third-party credit risk onto you and traps working capital for 3–6+ months.',
+      counter: 'Payment terms shall be 30% deposit upon PO issuance and 70% within Net 30 days of delivery/Bill of Lading, independent of Buyer receipt of funds from any third party. Undisputed portions of invoices shall not be withheld.'
+    },
+    {
+      id: 'ip_grab', sev: 'P0', weight: 16,
+      re: /\b(?:all\s+intellectual\s+property[^.\n]{0,60}(?:vest|belong|assigned)\s+exclusively\s+to\s+buyer|work\s+made\s+for\s+hire|perpetual,\s+irrevocable,\s+royalty-free\s+license\s+to\s+all\s+(?:supplier\s+)?(?:background|pre-existing)\s+ip)\b/gi,
+      zhT: '背景知识产权掠夺 (Background IP Grab)',
+      enT: 'Overbroad IP Assignment / Pre-Existing IP Grab',
+      zhWhy: '连带把你原有的模具设计、底层代码库和通用工艺一并划归买方，后续卖给其他客户即构成侵权。',
+      enWhy: 'Transfers or locks up your pre-existing tooling, libraries, or methods so you cannot reuse them for other clients.',
+      counter: 'Supplier retains sole ownership of all Pre-Existing/Background IP and generic methodologies. Buyer receives a non-exclusive license to Background IP solely to the extent embedded in and required to use the Deliverables.'
+    },
+    {
+      id: 'liquidated_damages', sev: 'P0', weight: 14,
+      re: /\b(?:liquidated\s+damages\s+of\s+\d+(?:\.\d+)?%\s+per\s+day|penalty\s+of\s+\d+(?:\.\d+)?%\s+per\s+(?:day|week)|without\s+cap\s+for\s+each\s+day\s+of\s+delay)\b/gi,
+      zhT: '无封顶按日高额延期违约金',
+      enT: 'Uncapped Daily Liquidated Damages / Delay Penalty',
+      zhWhy: '遇到船期延误或港口拥堵时，按日复利式罚金会在几周内吃光全部毛利甚至倒贴本金。',
+      enWhy: 'Port delays or customs holds can erase your entire margin within weeks if daily penalties are uncapped.',
+      counter: 'After a 7-day grace period, liquidated damages for Supplier-caused delay shall not exceed 0.5% of the delayed shipment value per full week, capped at 5% aggregate, and shall constitute Buyer sole remedy for delay.'
+    },
+    {
+      id: 'spec_creep', sev: 'P1', weight: 10,
+      re: /\b(?:modify\s+(?:the\s+)?specifications?\s+at\s+any\s+time|change\s+scope\s+without\s+additional\s+(?:cost|compensation)|absorb\s+all\s+engineering\s+changes)\b/gi,
+      zhT: '买方单方随时改规格且不加价不顺延',
+      enT: 'Unilateral Spec Change Without Price/Schedule Adjustment',
+      zhWhy: '工程与定制订单最大利润黑洞：反复免费改图改规格，成本爆表、交期必违约。',
+      enWhy: 'Allows endless scope creep while freezing your unit price and delivery deadline.',
+      counter: 'Any Buyer-requested change to specifications or scope requires a mutually signed Engineering Change Order (ECO) adjusting unit pricing, tooling costs, and delivery schedule accordingly.'
+    },
+    {
+      id: 'subjective_acceptance', sev: 'P1', weight: 10,
+      re: /\b(?:sole\s+and\s+absolute\s+satisfaction|subjective\s+approval|no\s+deemed\s+acceptance|accept\s+or\s+reject\s+at\s+any\s+time\s+in\s+its\s+sole\s+opinion)\b/gi,
+      zhT: '“买方绝对主观满意”验收黑箱',
+      enT: 'Subjective "Sole Satisfaction" Acceptance Trap',
+      zhWhy: '没有客观检测标准与默认验收期，买方可在行情下跌时借口“不满意”无限期拒付尾款。',
+      enWhy: 'Without objective criteria and a deemed-acceptance clock, Buyer can stall sign-off indefinitely.',
+      counter: 'Acceptance shall be measured strictly against the written Objective Specification in Exhibit A. Deliverables not rejected with documented non-conformities within 10 business days of delivery shall be deemed accepted.'
+    },
+    {
+      id: 'auto_renew', sev: 'P1', weight: 8,
+      re: /\b(?:automatically\s+renew\s+for\s+successive|evergreen\s+term|at\s+least\s+(?:90|120)\s+days\s+prior\s+written\s+notice\s+to\s+prevent\s+renewal)\b/gi,
+      zhT: '静默自动续约与超长提前解约窗口',
+      enT: 'Silent Auto-Renewal & 90-Day Notice Lock-in',
+      zhWhy: '错过提前 90 天书面通知即被迫再锁一年旧价或旧义务。',
+      enWhy: 'Missing a 90-day notice window silently locks you into another full term under stale pricing.',
+      counter: 'Renewal shall require mutual written confirmation at least 30 days prior to expiration, or either party may opt out with 30 days written notice prior to term end.'
+    },
+    {
+      id: 'non_compete', sev: 'P1', weight: 9,
+      re: /\b(?:exclusive\s+worldwide|shall\s+not\s+sell\s+to\s+any\s+competitor|non-compete\s+for\s+(?:3|5)\s+years)\b/gi,
+      zhT: '无最低采购量约束的全球排他 / 竞业锁死',
+      enT: 'Worldwide Exclusivity / Non-Compete Without Minimum Volume',
+      zhWhy: '买方不保证最低年采购额却锁死你的全球渠道，等于免费把你绑成单一客户附庸。',
+      enWhy: 'Locks you out of the market without obligating Buyer to any minimum annual purchase commitment.',
+      counter: 'Any territorial exclusivity shall be strictly conditioned upon Buyer meeting the agreed Annual Minimum Purchase Volume in Exhibit B; failure to meet minimums automatically converts the relationship to non-exclusive.'
+    },
+    {
+      id: 'warranty_trap', sev: 'P1', weight: 9,
+      re: /\b(?:fitness\s+for\s+a\s+particular\s+purpose|warrants?\s+(?:zero\s+defects|uninterrupted\s+error-free)|perpetual\s+warranty)\b/gi,
+      zhT: '特定用途默示担保 / 零缺陷永久质保',
+      enT: 'Fitness-for-Particular-Purpose / Perpetual Warranty Trap',
+      zhWhy: '把买方自己终端系统的设计失误转嫁为供应商违约；工业与软件合同均须明示排除默示担保。',
+      enWhy: 'Makes you legally liable if Buyer misapplies your component/software in their own end-system.',
+      counter: 'Supplier warrants conformance to Exhibit A specifications for 12 months from delivery. EXCEPT AS EXPRESSLY STATED, SUPPLIER DISCLAIMS ALL IMPLIED WARRANTIES INCLUDING MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.'
+    },
+    {
+      id: 'tariff_ddp', sev: 'P2', weight: 6,
+      re: /\b(?:fixed\s+ddp\s+price[^.\n]{0,60}(?:all\s+tariffs|duties|freight\s+increases)|time\s+is\s+of\s+the\s+essence)\b/gi,
+      zhT: '固定 DDP 价格全包关税波动 / 绝对交期条款',
+      enT: 'Fixed DDP Tariff Absorption & "Time Is of the Essence"',
+      zhWhy: '跨境关税突涨或海运飙升时，固定 DDP 会直接把订单干成负毛利；"Time is of the essence"会让延迟 1 天即触发根本违约。',
+      enWhy: 'Sudden tariff hikes destroy fixed DDP margins, and "time is of the essence" turns minor delays into material breach.',
+      counter: 'Prices are quoted FOB/EXW (or DDP subject to tariff pass-through adjustment if duties or freight indices move >5%). Target dates are good-faith estimates subject to Force Majeure and customs clearance.'
+    },
+    {
+      id: 'hostile_venue', sev: 'P2', weight: 5,
+      re: /\b(?:exclusive\s+jurisdiction\s+of\s+courts\s+in\s+buyer|waives?\s+(?:any\s+)?right\s+to\s+(?:jury\s+trial|appeal)|buyer\s+shall\s+recover\s+all\s+attorney)\b/gi,
+      zhT: '单边管辖地与单向律师费条款',
+      enT: 'One-Sided Foreign Venue & Unilateral Fee-Shifting',
+      zhWhy: '客场诉讼成本极高且仅规定买方可追讨律师费，谈判中应改成中立仲裁与胜诉方双向条款。',
+      enWhy: 'Forces you to litigate on Buyer home turf with asymmetric legal-fee recovery.',
+      counter: 'Disputes shall be resolved by neutral arbitration (ICC/SIAC/HKIAC) in English, and the prevailing party (mutual) shall be entitled to reasonable attorneys fees.'
+    }
+  ];
+
+  const PRESETS = {
+    oem: `MASTER SUPPLY & SPECIFICATION AGREEMENT (DRAFT v1.4)
+
+1. SPECIFICATIONS & CHANGES
+Buyer may modify the specifications at any time upon written notice, and Supplier shall change scope without additional compensation to meet Buyer updated product roadmap.
+
+2. PRICING, DELIVERY & PENALTIES
+All shipments are priced on a fixed DDP price inclusive of all tariffs, customs duties, and freight increases for 24 months. Time is of the essence. Supplier shall pay liquidated damages of 1.5% per day without cap for each day of delay.
+
+3. ACCEPTANCE & PAYMENT
+All units are subject to Buyer sole and absolute satisfaction with no deemed acceptance window. Payment terms are Net 120 days on a pay-when-paid basis after end-customer settlement, and Buyer may withhold any payment at its sole discretion.
+
+4. WARRANTY & INTELLECTUAL PROPERTY
+Supplier warrants zero defects and fitness for a particular purpose for a perpetual warranty period. All intellectual property, tooling methods, and drawings created or used under this agreement shall vest exclusively to Buyer, including a perpetual, irrevocable, royalty-free license to all supplier pre-existing IP.
+
+5. EXCLUSIVITY, LIABILITY & TERMINATION
+Supplier grants Buyer exclusive worldwide rights and shall not sell to any competitor for 5 years. Supplier assumes unlimited liability and shall indemnify Buyer for all direct, indirect and consequential damages without any cap. Buyer may terminate this agreement for convenience at any time without cause at any time in its sole discretion without penalty. Exclusive jurisdiction of courts in Buyer home county shall apply.`,
+    msa: `B2B SAAS MASTER SERVICES AGREEMENT (ENTERPRISE DRAFT)
+
+1. SUBSCRIPTION & RENEWAL
+This Agreement shall automatically renew for successive 12-month periods under an evergreen term unless Customer delivers at least 90 days prior written notice to prevent renewal.
+
+2. SERVICE ACCEPTANCE & SLA
+Custom integration deliverables require Customer sole and absolute satisfaction before milestone billing. Payment terms for enterprise invoices are Net 90 days.
+
+3. WARRANTIES & IP
+Vendor warrants uninterrupted error-free operation and fitness for a particular purpose. All custom scripts and integration templates are deemed work made for hire owned by Customer.
+
+4. LIABILITY & TERMINATION
+Vendor shall indemnify Customer for third-party IP and data claims without any cap, including indirect and consequential damages. Customer may terminate any order for convenience with 5 days notice. Customer waives any right to jury trial and exclusive jurisdiction of courts in Buyer headquarters applies.`,
+    clean: `BALANCED COMMERCIAL SUPPLY & SERVICES TERM SHEET
+
+1. SCOPE & CHANGE CONTROL
+Deliverables conform strictly to the Objective Specifications in Exhibit A. Any scope or specification revision requires a mutually signed Engineering Change Order adjusting price and schedule.
+
+2. COMMERCIAL TERMS
+Payment terms are 30% deposit upon PO confirmation and 70% Net 30 days from Bill of Lading. Quotes are FOB Origin; tariff or freight index shifts above 5% trigger mutual price review.
+
+3. ACCEPTANCE & WARRANTY
+Buyer has 10 business days from delivery to inspect against Exhibit A; absent documented defect notice, goods are deemed accepted. Supplier provides a 12-month workmanship warranty and disclaims implied warranties.
+
+4. INTELLECTUAL PROPERTY & LIABILITY CAP
+Each party retains sole ownership of its Background IP. Aggregate liability of either party is capped at the total fees paid in the preceding 12 months, with mutual exclusion of consequential damages. Either party may terminate upon 30 days written notice with reimbursement for completed work and committed materials. Neutral SIAC arbitration in English applies.`
+  };
+
+  const I18N = {
+    zh: {
+      privNote: '商业条款风险初筛辅助工具（非正式法律意见）',
+      brandSub: '英文商业合同 / 采购规格书离线高危条款雷达与反制措辞库',
+      btnMd: '导出 Redline 谈判备忘录',
+      btnPng: '导出 4:5 风险体检卡 PNG',
+      presetLabel: '合同样本:',
+      preOem: '跨境采购/OEM 规格合同 (高危)',
+      preMsa: 'B2B SaaS MSA 主协议 (中危)',
+      preClean: '对等商业条款单 (低危)',
+      btnLoadFile: '本地加载 .txt / .md',
+      k1: '合同风险指数 (RISK INDEX)',
+      k2: 'P0 拒签级红线 (BLOCKERS)',
+      k2Sub: '不设上限赔付 / 单方解约 / IP 掠夺',
+      k3: 'P1 必谈条款 (NEGOTIATE)',
+      k3Sub: '主观验收 / 单方改规格 / 自动续约',
+      k4: 'P2 澄清项 & 零上传状态',
+      docTitle: '英文合同 / 规格书原文 (纯浏览器内存扫描)',
+      mHigh: '高亮标红视图',
+      mEdit: '编辑/粘贴原文',
+      findTitle: '检出高危条款与一键复制反制措辞 (COUNTER-CLAUSES)',
+      footTip: '先用离线雷达把不对称条款全部标红，再把改写后的红线清单发回谈判桌。',
+      copyBtn: '复制英文反制条款',
+      toastCopy: '已复制英文反制条款',
+      toastPng: '已导出 2160×2700 4:5 风险雷达卡 PNG',
+      toastMd: '已导出 Redline 谈判备忘录 MD'
+    },
+    en: {
+      privNote: 'Commercial Risk Triage Aid (Not Formal Legal Advice)',
+      brandSub: '100% Local Zero-Upload English Contract & Procurement Spec Redline Scanner',
+      btnMd: 'Export Redline Memo MD',
+      btnPng: 'Export 4:5 Risk Card PNG',
+      presetLabel: 'Samples:',
+      preOem: 'OEM / Supply Spec (High Risk)',
+      preMsa: 'B2B SaaS MSA (Mid Risk)',
+      preClean: 'Balanced Term Sheet (Low)',
+      btnLoadFile: 'Load Local .txt / .md',
+      k1: 'CONTRACT RISK INDEX',
+      k2: 'P0 WALK-AWAY BLOCKERS',
+      k2Sub: 'Uncapped Liability / Convenience Term / IP Grab',
+      k3: 'P1 NEGOTIATE ITEMS',
+      k3Sub: 'Subjective Acceptance / Spec Creep / Auto-Renew',
+      k4: 'P2 CLARIFY & PRIVACY',
+      docTitle: 'ENGLISH CONTRACT / SPEC TEXT (BROWSER MEMORY ONLY)',
+      mHigh: 'Redline Highlight View',
+      mEdit: 'Edit / Paste Text',
+      findTitle: 'DETECTED REDLINES & COPY-READY COUNTER-CLAUSES',
+      footTip: 'Flag asymmetric traps locally before sending your redline memo back across the table.',
+      copyBtn: 'Copy Counter-Clause',
+      toastCopy: 'Copied counter-clause to clipboard',
+      toastPng: 'Exported 2160×2700 4:5 Redline Radar PNG',
+      toastMd: 'Exported Redline Negotiation Memo MD'
+    }
+  };
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function scanContract() {
+    const t0 = performance.now();
+    const text = $('contractInput').value;
+    const hits = [];
+    const spans = [];
+
+    for (const rule of RULES) {
+      rule.re.lastIndex = 0;
+      const matches = [];
+      let m;
+      while ((m = rule.re.exec(text)) !== null) {
+        matches.push({ start: m.index, end: m.index + m[0].length, text: m[0] });
+        spans.push({ start: m.index, end: m.index + m[0].length, sev: rule.sev });
+      }
+      if (matches.length) {
+        hits.push({ ...rule, matches });
+      }
+    }
+
+    const p0 = hits.filter(h => h.sev === 'P0');
+    const p1 = hits.filter(h => h.sev === 'P1');
+    const p2 = hits.filter(h => h.sev === 'P2');
+    const rawRisk = hits.reduce((acc, h) => acc + h.weight, 0);
+    const riskScore = Math.min(100, rawRisk);
+    const verdict = riskScore >= 60 ? 'HIGH RISK · DO NOT SIGN AS-IS' : riskScore >= 25 ? 'MODERATE · NEGOTIATE REDLINES' : 'LOW RISK · COMMERCIAL STANDARD';
+    const scoreCls = riskScore >= 60 ? 'red' : riskScore >= 25 ? 'amber' : 'green';
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+
+    $('kpiRiskScore').textContent = `${riskScore} / 100`;
+    $('kpiRiskScore').className = `kpi-val ${scoreCls}`;
+    $('kpiVerdict').textContent = verdict;
+    $('kpiP0').textContent = String(p0.length);
+    $('kpiP0').className = `kpi-val ${p0.length ? 'red' : 'green'}`;
+    $('kpiP1').textContent = String(p1.length);
+    $('kpiP1').className = `kpi-val ${p1.length ? 'amber' : 'green'}`;
+    $('kpiP2').textContent = `${p2.length} · 0B SENT`;
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    $('kpiWordStats').textContent = `${words} words scanned locally in ${ms}ms`;
+
+    $('badgeHitTotal').textContent = `${hits.length} REDLINES`;
+    $('badgeHitTotal').className = `badge ${hits.length ? 'red' : 'green'}`;
+
+    // Build non-overlapping annotated HTML
+    spans.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+    const merged = [];
+    for (const sp of spans) {
+      if (!merged.length || sp.start >= merged[merged.length - 1].end) merged.push(sp);
+    }
+    let cursor = 0, html = '';
+    for (const sp of merged) {
+      html += esc(text.slice(cursor, sp.start));
+      html += `<mark class="m-${sp.sev.toLowerCase()}">${esc(text.slice(sp.start, sp.end))}</mark>`;
+      cursor = sp.end;
+    }
+    html += esc(text.slice(cursor));
+    $('annotatedView').innerHTML = html || '<span style="color:#8F887D;">Paste an English contract or procurement spec...</span>';
+
+    // Findings list
+    if (!hits.length) {
+      $('findingsList').innerHTML = `<div class="finding clean">
+        <div class="f-head"><span class="f-title">PASS · 0 HIGH-RISK CLAUSES FLAGGED</span><span class="badge green">BALANCED</span></div>
+        <div class="f-why">${lang === 'zh' ? '12 类常见不对称高危条款均未命中。仍建议核对金额、交期附表与签字主体。' : 'Zero of the 12 common asymmetric traps matched. Still verify commercial schedules and signing entities.'}</div>
+      </div>`;
+    } else {
+      $('findingsList').innerHTML = hits.map((h, idx) => `
+        <div class="finding ${h.sev.toLowerCase()}">
+          <div class="f-head">
+            <span class="f-title">${esc(lang === 'zh' ? h.zhT : h.enT)}</span>
+            <span class="badge ${h.sev === 'P0' ? 'red' : h.sev === 'P1' ? 'amber' : ''}">${h.sev} · +${h.weight} RISK</span>
+          </div>
+          <div class="f-why">${esc(lang === 'zh' ? h.zhWhy : h.enWhy)}</div>
+          <div class="f-snippet">MATCH: "${esc(h.matches[0].text)}"</div>
+          <div class="f-counter"><strong>COUNTER-CLAUSE:</strong> ${esc(h.counter)}</div>
+          <div class="f-actions"><button class="btn-mini" data-copy-idx="${idx}">${esc(I18N[lang].copyBtn)}</button></div>
+        </div>
+      `).join('');
+      document.querySelectorAll('[data-copy-idx]').forEach(btn => {
+        btn.onclick = async () => {
+          const h = hits[Number(btn.dataset.copyIdx)];
+          try { await navigator.clipboard.writeText(h.counter); showToast(I18N[lang].toastCopy); } catch {}
+        };
+      });
+    }
+    lastResult = { riskScore, verdict, p0, p1, p2, hits, words };
+  }
+
+  function exportPng() {
+    if (!lastResult) return;
+    const r = lastResult;
+    const W = 2160, H = 2700, pad = 132, inner = W - pad * 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#F5F0E6';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(21,20,18,0.032)';
+    for (let x = 24; x < W; x += 52) for (let y = 24; y < H; y += 52) ctx.fillRect(x, y, 2, 2);
+
+    ctx.fillStyle = '#151412';
+    ctx.fillRect(pad, 112, inner, 5);
+    ctx.font = '700 30px "SF Mono", Menlo, monospace';
+    ctx.fillStyle = '#9E2A2B';
+    ctx.fillText('CONTRACT & SPEC REDLINE RADAR · LOCAL TRIAGE CARD', pad, 174);
+    ctx.fillStyle = '#1E6B4B';
+    const rh = '0 BYTES UPLOADED · 4:5';
+    ctx.fillText(rh, W - pad - ctx.measureText(rh).width, 174);
+
+    ctx.font = '700 94px "Songti SC", Georgia, serif';
+    ctx.fillStyle = '#151412';
+    ctx.fillText(lang === 'zh' ? '英文合同高危条款雷达' : 'Contract Redline Radar', pad, 326);
+    ctx.font = '500 38px "SF Mono", Menlo, monospace';
+    ctx.fillStyle = r.riskScore >= 60 ? '#9E2A2B' : '#1E6B4B';
+    ctx.fillText(r.verdict, pad, 400);
+
+    ctx.fillStyle = '#CFC6B7';
+    ctx.fillRect(pad, 452, inner, 2);
+
+    const cols = [
+      { k: 'RISK INDEX', v: `${r.riskScore}/100`, c: r.riskScore >= 60 ? '#9E2A2B' : '#1E6B4B' },
+      { k: 'P0 BLOCKERS', v: `${r.p0.length} P0`, c: r.p0.length ? '#9E2A2B' : '#1E6B4B' },
+      { k: 'P1 / P2 ITEMS', v: `${r.p1.length} / ${r.p2.length}`, c: '#A65E17' }
+    ];
+    cols.forEach((col, i) => {
+      const x = pad + i * (inner / 3);
+      ctx.font = '700 26px "SF Mono", monospace';
+      ctx.fillStyle = '#615B52';
+      ctx.fillText(col.k, x, 526);
+      ctx.font = '700 94px "SF Mono", monospace';
+      ctx.fillStyle = col.c;
+      ctx.fillText(col.v, x, 642);
+    });
+
+    ctx.fillStyle = '#CFC6B7';
+    ctx.fillRect(pad, 706, inner, 2);
+
+    // Clause Redlines List
+    let y = 784;
+    ctx.font = '700 28px "SF Mono", monospace';
+    ctx.fillStyle = '#9E2A2B';
+    ctx.fillText('TOP FLAGGED CLAUSES & COMMERCIAL COUNTER-MOVES', pad, y);
+    y += 66;
+
+    const topHits = r.hits.slice(0, 6);
+    if (!topHits.length) {
+      ctx.font = '700 44px "PingFang SC", sans-serif';
+      ctx.fillStyle = '#1E6B4B';
+      ctx.fillText('PASS · Zero asymmetric redlines detected across 12 rules.', pad, y + 60);
+    } else {
+      topHits.forEach((h, idx) => {
+        const fit = (txt, maxW) => {
+          let s = txt;
+          while (s.length > 6 && ctx.measureText(s).width > maxW) s = s.slice(0, -1);
+          return s.length < txt.length ? s.trimEnd() + '…' : s;
+        };
+        ctx.fillStyle = h.sev === 'P0' ? 'rgba(158,42,43,0.08)' : 'rgba(166,94,23,0.08)';
+        ctx.fillRect(pad, y, inner, 224);
+        ctx.fillStyle = h.sev === 'P0' ? '#9E2A2B' : '#A65E17';
+        ctx.fillRect(pad, y, 10, 224);
+
+        ctx.font = '700 35px "PingFang SC", sans-serif';
+        ctx.fillStyle = '#151412';
+        ctx.fillText(fit(`[${h.sev}] ${lang === 'zh' ? h.zhT : h.enT}`, inner - 80), pad + 36, y + 60);
+
+        ctx.font = '500 27px "SF Mono", monospace';
+        ctx.fillStyle = '#9E2A2B';
+        ctx.fillText(fit(`TRIGGER: "${h.matches[0].text}"`, inner - 80), pad + 36, y + 116);
+
+        ctx.font = '500 26px "PingFang SC", sans-serif';
+        ctx.fillStyle = '#1E6B4B';
+        ctx.fillText(fit(`FIX: ${h.counter}`, inner - 80), pad + 36, y + 174);
+        y += 250;
+      });
+    }
+
+    const fy = H - 178;
+    ctx.fillStyle = '#151412';
+    ctx.fillRect(pad, fy, inner, 4);
+    ctx.font = '700 34px "PingFang SC", sans-serif';
+    ctx.fillStyle = '#1E6B4B';
+    ctx.fillText('ZERO UPLOAD', pad, fy + 66);
+    ctx.font = '500 32px "PingFang SC", sans-serif';
+    ctx.fillStyle = '#151412';
+    ctx.fillText(lang === 'zh' ? '纯本地浏览器内存扫描，敏感合同绝不离机。' : '100% browser memory triage. Sensitive deals stay local.', pad + 290, fy + 66);
+    ctx.font = '600 24px "SF Mono", monospace';
+    ctx.fillStyle = '#8F887D';
+    const pl = 'REDLINE RADAR · 4:5';
+    ctx.fillText(pl, W - pad - ctx.measureText(pl).width, fy + 66);
+
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'contract-redline-radar-2160x2700.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(I18N[lang].toastPng);
+    }, 'image/png');
+  }
+
+  function downloadMd() {
+    if (!lastResult) return;
+    const r = lastResult;
+    const md = [
+      `# Contract & Spec Redline Negotiation Memo`,
+      ``,
+      `- Risk Index: **${r.riskScore} / 100** (${r.verdict})`,
+      `- Summary: ${r.p0.length} P0 Blockers · ${r.p1.length} P1 Negotiate · ${r.p2.length} P2 Clarify`,
+      `- Privacy Note: Scanned 100% locally in browser memory (0 bytes uploaded). Commercial triage aid, not formal legal advice.`,
+      ``,
+      `## Redline Items & Proposed Counter-Clauses`,
+      ...r.hits.map((h, i) => [
+        `### ${i + 1}. [${h.sev}] ${h.enT}`,
+        `- Trigger Phrase: \`${h.matches[0].text}\``,
+        `- Commercial Impact: ${h.enWhy}`,
+        `- Proposed Counter-Clause: > ${h.counter}`,
+        ``
+      ].join('\n'))
+    ].join('\n');
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'contract-redline-memo.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(I18N[lang].toastMd);
+  }
+
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function loadPreset(k) {
+    currentPreset = k;
+    document.querySelectorAll('[data-preset]').forEach(c => c.classList.toggle('active', c.dataset.preset === k));
+    $('contractInput').value = PRESETS[k];
+    scanContract();
+  }
+
+  function applyI18n() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (I18N[lang][k]) el.textContent = I18N[lang][k];
+    });
+    scanContract();
+  }
+
+  $('modeAnnotated').onclick = () => {
+    $('modeAnnotated').classList.add('active');
+    $('modeEdit').classList.remove('active');
+    $('annotatedView').classList.add('show');
+    $('contractInput').style.display = 'none';
+  };
+  $('modeEdit').onclick = () => {
+    $('modeEdit').classList.add('active');
+    $('modeAnnotated').classList.remove('active');
+    $('annotatedView').classList.remove('show');
+    $('contractInput').style.display = 'block';
+  };
+  document.querySelectorAll('[data-preset]').forEach(chip => {
+    chip.onclick = () => loadPreset(chip.dataset.preset);
+  });
+  $('contractInput').oninput = scanContract;
+  $('fileInput').onchange = e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      $('contractInput').value = String(ev.target?.result || '');
+      scanContract();
+    };
+    reader.readAsText(f);
+  };
+  $('btnLang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; applyI18n(); };
+  $('btnExportCard').onclick = exportPng;
+  $('btnDownloadMd').onclick = downloadMd;
+
+  loadPreset('oem');
+  applyI18n();
+})();
+</script>
+</body>
+</html>
